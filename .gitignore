@@ -42,6 +42,10 @@ build/Release
 node_modules/
 jspm_packages/
 
+#postman
+postman/
+.postman/
+
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/
 
@@ -118,3 +122,4 @@ dist
 .pnp.*
 
 # End of https://mrkandreev.name/snippets/gitignore-generator/#Node
+
