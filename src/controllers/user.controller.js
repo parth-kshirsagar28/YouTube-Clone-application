@@ -11,7 +11,7 @@ const registerUser = asyncHandler(async (req, res) => {
      //check if avatar and cover uploaded 
      //upload to cloudinary
 
-     const {username, email, password, fullName} = req.body()
+     const {username, email, password, fullName} = req.body
      console.log("email: ",email)
      console.log("password: ",password)
 
@@ -28,7 +28,7 @@ const registerUser = asyncHandler(async (req, res) => {
         throw new ApiError(400, "fullName is required")
      }
 
-     const userExistance = User.findOne({
+     const userExistance = await User.findOne({
         $or: [{username} , {email}]
      })
 
@@ -56,7 +56,7 @@ const registerUser = asyncHandler(async (req, res) => {
         throw new ApiError(400, "cover image file is required")
      }
 
-     const user = User.create({
+     const user = await User.create({
         username: username.toLowerCase(),
         email,
         password,
