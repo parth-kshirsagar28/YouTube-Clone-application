@@ -1,5 +1,7 @@
 import fs from "fs"
 import { v2 as cloudinary } from 'cloudinary';
+import { extractPublicId } from "cloudinary-build-url";
+import { ApiError } from "./ApiError";
 
  cloudinary.config({ 
         cloud_name: process.env.CLOUDINARY_CLOUD_NAME, 
@@ -24,4 +26,14 @@ const uploadOnCloudinary = async(localFilePath)=>{
     }
 }
 
-export {uploadOnCloudinary}
+const deleteFromCloudinary = async(imageUrl) =>{
+   try {
+     const publicId = extractPublicId(imageUrl)
+     const response = await cloudinary.uploader.destroy(publicId)
+     return response
+   } catch (error) {
+    throw new ApiError(400, "error while removing the file from cloudinary")
+   }
+}
+
+export {uploadOnCloudinary, deleteFromCloudinary}

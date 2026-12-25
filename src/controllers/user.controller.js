@@ -1,7 +1,7 @@
 import {asyncHandler} from "../utils/asyncHandler.js"
 import{ApiError} from "../utils/ApiError.js"
 import {User} from "../models/user.model.js"
-import { uploadOnCloudinary } from "../utils/cloudinary.js"
+import { deleteFromCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import jwt from "jsonwebtoken"
 
@@ -278,16 +278,23 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
    const avatarLocalPath = req.file?.path
 
    if(!avatarLocalPath){
-      throw new ApiError(401, "avatar file is missing")
+      throw new ApiError(400, "avatar file is missing")
    }
+
+   const oldUserData = await User.findById(req.user?._id)
+   if(!oldUserData){
+      throw new ApiError(404, "user not found")
+   }
+
+   const oldAvatarUrl = oldUserData.avatar
 
    const avatar = await uploadOnCloudinary(avatarLocalPath)
 
    if(!avatar.url){
-      throw new ApiError(401, "error while uploading to cloudinary")
+      throw new ApiError(500, "error while uploading to cloudinary")
    }
 
-   const user = User.findByIdAndUpdate(
+   const user = await User.findByIdAndUpdate(
       req.user?._id,
       {
          $set:{
@@ -296,6 +303,10 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
       },
       {new: true}
    ).select("-password -refreshToken")
+
+   if (oldAvatarUrl) {
+      await deleteFromCloudinary(oldAvatarUrl)
+   }
 
    return res
             .status(200)
@@ -309,16 +320,23 @@ const updateUserCoverImage = asyncHandler(async (req, res) => {
    const coverImageLocalPath = req.file?.path
 
    if(!coverImageLocalPath){
-      throw new ApiError(401, "coverImage file is missing")
+      throw new ApiError(400, "coverImage file is missing")
    }
+
+   const oldUserData = await User.findById(req.user?._id)
+   if(!oldUserData){
+      throw new ApiError(404, "user not found")
+   }
+
+   const oldCoverImageUrl = oldUserData.coverImage
 
    const coverImage = await uploadOnCloudinary(coverImageLocalPath)
 
    if(!coverImage.url){
-      throw new ApiError(401, "error while uploading to cloudinary")
+      throw new ApiError(500, "error while uploading to cloudinary")
    }
 
-   const user = User.findByIdAndUpdate(
+   const user = await User.findByIdAndUpdate(
       req.user?._id,
       {
          $set:{
@@ -327,6 +345,10 @@ const updateUserCoverImage = asyncHandler(async (req, res) => {
       },
       {new: true}
    ).select("-password -refreshToken")
+   
+   if (oldCoverImageUrl) {
+      await deleteFromCloudinary(oldCoverImageUrl)
+   }
 
    return res
             .status(200)
