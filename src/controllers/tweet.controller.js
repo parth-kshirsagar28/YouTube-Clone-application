@@ -7,14 +7,60 @@ import {asyncHandler} from "../utils/asyncHandler.js"
 
 const createTweet = asyncHandler(async (req, res) => {
     //TODO: create tweet
-})
+    //get tweet content from the body
+    //check if content exist
+    //create new tweet with its owner
+    //return response
+
+    const {content} = req.body
+
+    if(!content?.trim()){
+        throw new ApiError(400, "tweet message cannot be empty")
+    }
+
+    const tweet = await Tweet.create({
+        owner: req.user._id,
+        content: content.trim()
+    })
+
+    if (!tweet) {
+        throw new ApiError(400, "error in tweet creation")
+    }
+
+    return res
+            .status(200)
+            .json(
+                new ApiResponse(200, tweet, "tweet created successfully")
+            )
+})  
 
 const getUserTweets = asyncHandler(async (req, res) => {
     // TODO: get user tweets
+
+    const user = req.user
+    const allTweets = await Tweet.aggregate([
+        {
+            $match:{
+                owner: user._id
+            }
+        }
+    ])
+
+    if(allTweets.length === 0){
+        return res.json(new ApiResponse(200, [], "no tweets to show"))
+    }
+
+    return res
+            .status(200)
+            .json(
+                new ApiResponse(200, allTweets, "all tweets fetched successfully")
+            )
 })
 
 const updateTweet = asyncHandler(async (req, res) => {
     //TODO: update tweet
+    const user = req.user
+
 })
 
 const deleteTweet = asyncHandler(async (req, res) => {
