@@ -1,7 +1,7 @@
 import fs from "fs"
 import { v2 as cloudinary } from 'cloudinary';
 import { extractPublicId } from "cloudinary-build-url";
-import { ApiError } from "./ApiError";
+import { ApiError } from "./ApiError.js";
 
  cloudinary.config({ 
         cloud_name: process.env.CLOUDINARY_CLOUD_NAME, 
