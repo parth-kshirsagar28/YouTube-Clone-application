@@ -37,11 +37,11 @@ const createTweet = asyncHandler(async (req, res) => {
 const getUserTweets = asyncHandler(async (req, res) => {
     // TODO: get user tweets
 
-    const user = req.user
+    const userId = req.params.userId
     const allTweets = await Tweet.aggregate([
         {
             $match:{
-                owner: user._id
+                owner: new mongoose.Types.ObjectId(userId)
             }
         }
     ])
