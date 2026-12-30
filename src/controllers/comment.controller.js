@@ -10,6 +10,76 @@ const getVideoComments = asyncHandler(async (req, res) => {
     const {videoId} = req.params
     const {page = 1, limit = 10} = req.query
 
+    if(!mongoose.Types.ObjectId.isValid(videoId)){
+        throw new ApiError(400, "invalid video id")
+    }
+
+    if(!await Video.exists({ _id: videoId })){
+        throw new ApiError(404, "video does not exist")
+    }
+
+    const pageNumber = Math.max(1, Number(page))
+    const limitNumber = Math.min(100, Math.max(1, Number(limit)))
+
+    const skip = (pageNumber - 1) * limitNumber
+
+    const comments = await Comment.aggregate([
+        {
+            $match:{
+                video: new mongoose.Types.ObjectId(videoId)
+            }
+        },
+        {
+            $sort:{
+                createdAt: -1
+            }
+        },
+        {
+            $skip: skip
+        },
+        {
+            $limit: limitNumber
+        },
+        {
+            $lookup:{
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "owner",
+                pipeline:[
+                    {
+                        $project:{
+                            username: 1,
+                            avatar: 1
+                        }
+                    }
+                ]
+
+            }
+        },
+        {
+            $unwind: "$owner"
+        }
+    ])
+
+    const totalComments = await Comment.countDocuments({
+        video: videoId
+    })
+
+    const totalPages = Math.ceil(totalComments / limitNumber)
+
+    return res
+            .status(200)
+            .json(
+                new ApiResponse(200, {
+                    comments,
+                    totalComments,
+                    totalPages,
+                    currentPage: pageNumber,
+                    limit: limitNumber
+                }, "video comments fetched successfully")
+            )
+
 })
 
 const addComment = asyncHandler(async (req, res) => {
