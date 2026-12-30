@@ -103,6 +103,26 @@ const updateComment = asyncHandler(async (req, res) => {
 
 const deleteComment = asyncHandler(async (req, res) => {
     // TODO: delete a comment
+    const {commentId} = req.params
+
+    if(!mongoose.Types.ObjectId.isValid(commentId)){
+        throw new ApiError(400, "invalid comment id")
+    }
+
+    const deleteComment = await Comment.deleteOne({
+        _id: commentId,
+        owner: req.user?._id
+    })
+
+    if (deleteComment.deletedCount === 0) {
+        throw new ApiError(404, "comment does not exist or user is not authorized to delete comment")
+    }
+
+    return res
+            .status(200)
+            .json(
+                new ApiResponse(200, {}, "comment deleted successfully")
+            )
 })
 
 export {
