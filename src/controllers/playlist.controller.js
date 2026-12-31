@@ -232,19 +232,124 @@ const addVideoToPlaylist = asyncHandler(async (req, res) => {
 
 const removeVideoFromPlaylist = asyncHandler(async (req, res) => {
     const {playlistId, videoId} = req.params
-    // TODO: remove video from playlist
 
+    if(!mongoose.Types.ObjectId.isValid(playlistId)){
+        throw new ApiError(400, "invalid playlist id")
+    }
+    if(!await Playlist.exists({_id: playlistId})){
+        throw new ApiError(404, "playlist does not exist")
+    }
+
+    if(!mongoose.Types.ObjectId.isValid(videoId)){
+        throw new ApiError(400, "invalid video id")
+    }
+    if(!await Video.exists({_id: videoId})){
+        throw new ApiError(404, "video does not exist")
+    }
+
+    const updatedPlaylist = await Playlist.findOneAndUpdate(
+        {
+            _id: playlistId,
+            owner: req.user?._id
+        },
+        {
+            $pull: {
+                videos: videoId
+            }
+        },
+        {
+            new: true
+        }
+
+    )
+
+    if (!updatedPlaylist) {
+        throw new ApiError(404, "unauthorized access or error while updating the playlist")
+    }
+
+    return res
+            .status(200)
+            .json(
+                new ApiResponse(200, updatedPlaylist, "playlist updated successfully")
+            )
 })
 
 const deletePlaylist = asyncHandler(async (req, res) => {
     const {playlistId} = req.params
     // TODO: delete playlist
+    if(!mongoose.Types.ObjectId.isValid(playlistId)){
+        throw new ApiError(400, "invalid playlist id")
+    }
+    if(!await Playlist.exists({_id: playlistId})){
+        throw new ApiError(404, "playlist does not exist")
+    }
+
+    const deletedPlaylist = await Playlist.deleteOne(
+        {
+            _id: playlistId,
+            owner: req.user?._id
+        }
+    )
+
+    if (deletedPlaylist.deletedCount === 0) {
+            throw new ApiError(404, "user is unauthorized or error while deleting playlist")
+        }
+
+    return res
+            .status(200)
+            .json(
+                new ApiResponse(200, {}, "playlist deleted successfully")
+            )
+
 })
 
 const updatePlaylist = asyncHandler(async (req, res) => {
     const {playlistId} = req.params
     const {name, description} = req.body
     //TODO: update playlist
+
+    if(!mongoose.Types.ObjectId.isValid(playlistId)){
+        throw new ApiError(400, "invalid playlist id")
+    }
+    if(!await Playlist.exists({_id: playlistId})){
+        throw new ApiError(404, "playlist does not exist")
+    }
+    
+    if(!name?.trim()){
+        throw new ApiError(400, "playlist name cannot be empty")
+    }
+    if(!description?.trim()){
+        throw new ApiError(400, "playlist description cannot be empty")
+    }
+
+    const updatedPlaylist = await Playlist.findOneAndUpdate(
+        {
+            _id: playlistId,
+            owner: req.user?._id
+        },
+        {
+            $set:{
+                name: name.trim(),
+                description: description.trim()
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+
+    )
+
+    if (!updatedPlaylist) {
+        throw new ApiError(404, "unauthorized access or error while updating the playlist")
+    }
+
+    return res
+            .status(200)
+            .json(
+                new ApiResponse(200, updatedPlaylist, "playlist updated successfully")
+            )
+
 })
 
 export {
