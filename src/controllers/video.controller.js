@@ -15,6 +15,55 @@ const getAllVideos = asyncHandler(async (req, res) => {
 const publishAVideo = asyncHandler(async (req, res) => {
     const { title, description} = req.body
     // TODO: get video, upload to cloudinary, create video
+
+    if(!title?.trim()){
+        throw new ApiError(400, "title cannot be empty")
+    }
+    if(!description?.trim()){
+        throw new ApiError(400, "description cannot be empty")
+    }
+
+    const videoLocalPath = req.files?.videoFile?.[0]?.path 
+    const thumbnailLocalPath = req.files?.thumbnail?.[0]?.path
+
+    if(!videoLocalPath){
+        throw new ApiError(400, "video file is required")
+     }
+     if(!thumbnailLocalPath){
+        throw new ApiError(400, "thumbnail file is required")
+     }
+
+     const videoFile = await uploadOnCloudinary(videoLocalPath)
+     const thumbnail = await uploadOnCloudinary(thumbnailLocalPath)
+
+     if(!videoFile){
+        throw new ApiError(400, "video file is required")
+     }
+     if(!thumbnail){
+        throw new ApiError(400, "thumbnail file is required")
+     }
+
+     const video = await Video.create(
+        {
+            videoFile: videoFile.url,
+            thumbnail: thumbnail.url,
+            title: title.trim(),
+            description: description.trim(),
+            duration: videoFile.duration,
+            owner: req.user?._id
+        }
+     )
+
+     if (!video) {
+        throw new ApiError(500, "Problem occured while publishing video")
+     }
+
+     return res
+            .status(201)
+            .json(
+                new ApiResponse(201, video, "video published successfully")
+            )
+
 })
 
 const getVideoById = asyncHandler(async (req, res) => {
@@ -41,7 +90,7 @@ const getVideoById = asyncHandler(async (req, res) => {
 const updateVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
     //TODO: update video details like title, description, thumbnail
-
+    
 })
 
 const deleteVideo = asyncHandler(async (req, res) => {
