@@ -26,7 +26,7 @@ const publishAVideo = asyncHandler(async (req, res) => {
     const videoLocalPath = req.files?.videoFile?.[0]?.path 
     const thumbnailLocalPath = req.files?.thumbnail?.[0]?.path
 
-    if(!videoLocalPath){
+     if(!videoLocalPath){
         throw new ApiError(400, "video file is required")
      }
      if(!thumbnailLocalPath){
@@ -90,7 +90,76 @@ const getVideoById = asyncHandler(async (req, res) => {
 const updateVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
     //TODO: update video details like title, description, thumbnail
+    const { title, description } = req.body
+    if (!mongoose.Types.ObjectId.isValid(videoId)) {
+        throw new ApiError(400, "invalid video id")
+    }
+
+    if(!title?.trim()){
+        throw new ApiError(400, "title cannot be empty")
+    }
+    if(!description?.trim()){
+        throw new ApiError(400, "description cannot be empty")
+    }
+
+    const newFields = {
+        title: title.trim(),
+        description: description.trim(),               
+    }
+
+    const oldVideoData = await Video.findOne({
+        _id: videoId,
+        owner: req.user?._id
+    })
+
+    if(!oldVideoData){
+        throw new ApiError(404, "video not found")
+    }
+
+    const oldThumbnailUrl = oldVideoData.thumbnail
+
+
+    const thumbnailLocalPath = req.file?.path
+
+    if(thumbnailLocalPath){
+        const thumbnail = await uploadOnCloudinary(thumbnailLocalPath)
+
+        if(!thumbnail){
+            throw new ApiError(400, "thumbnail file is required")
+        }
+
+        newFields.thumbnail = thumbnail.url
+        
+        if (oldThumbnailUrl) {
+            await deleteFromCloudinary(oldThumbnailUrl)
+        }
+    }
+
+    const updatedVideo = await Video.findOneAndUpdate(
+        {
+            _id: videoId,
+            owner: req.user?._id
+        },
+        {
+            $set: newFields
+        },
+        {
+            new: true
+        }
+    )
+
+    if (!updatedVideo) {
+        throw new ApiError(404, "video not found or unauthorized")
+    }
+
     
+
+    return res
+            .status(200)
+            .json(
+                new ApiResponse(200, updatedVideo, "video updated successfully")
+            )
+
 })
 
 const deleteVideo = asyncHandler(async (req, res) => {
